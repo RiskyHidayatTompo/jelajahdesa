@@ -103,6 +103,20 @@
   <div class="container">
     <div class="head reveal"><h2 class="title">Cerita Pengunjung</h2></div>
     <div class="row g-4" id="testi"></div>
+    <div class="text-center mt-4 reveal"><button class="btn btn-forest" type="button" data-bs-toggle="collapse" data-bs-target="#tForm" aria-expanded="false" aria-controls="tForm"><i class="bi bi-chat-heart"></i> Tulis Testimoni Anda</button></div>
+    <div class="collapse mt-4" id="tForm">
+      <form id="testiForm" class="card-box mx-auto" style="max-width:640px" novalidate>
+        <h3 class="h5 fw-bold mb-3">Bagikan pengalaman Anda</h3>
+        <div class="row g-3">
+          <div class="col-md-8"><label class="form-label" for="tnama">Nama</label><input class="form-control" id="tnama" maxlength="100" autocomplete="name" required><div class="invalid-feedback">Isi nama minimal 2 huruf.</div></div>
+          <div class="col-md-4"><label class="form-label" for="trating">Penilaian</label><select class="form-select" id="trating"><option value="5">5 bintang</option><option value="4">4 bintang</option><option value="3">3 bintang</option><option value="2">2 bintang</option><option value="1">1 bintang</option></select></div>
+          <div class="col-12"><label class="form-label" for="tkomen">Cerita Anda</label><textarea class="form-control" id="tkomen" rows="4" maxlength="1000" required></textarea><div class="invalid-feedback">Tulis minimal 10 karakter.</div></div>
+          <div class="col-12"><input id="twebsite" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
+            <button class="btn btn-forest" type="submit" id="tSend"><i class="bi bi-send"></i> Kirim Testimoni</button>
+            <small class="text-muted d-block mt-2">Testimoni akan tampil di website setelah ditinjau oleh pengelola.</small></div>
+        </div>
+      </form>
+    </div>
   </div>
 </section>
 
