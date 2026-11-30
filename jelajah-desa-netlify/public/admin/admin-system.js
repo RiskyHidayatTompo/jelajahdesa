@@ -21,21 +21,52 @@
   };
 
   /* ============ PENGATURAN WEBSITE ============ */
+  const MAX_SLIDES = 8;
+  const parseSlides = raw => { try { const a = JSON.parse(raw || "[]"); return Array.isArray(a) ? a.filter(n => typeof n === "string") : []; } catch (e) { return []; } };
   A.routes.settings = async () => {
     const s = await getSettings(), v = k => esc(s[k] ?? "");
+    let slides = parseSlides(s.hero_slides);
+    if (!slides.length && s.hero_image) slides = [s.hero_image]; // data lama (satu foto) otomatis menjadi slide pertama
     A.mount("Pengaturan Website", "settings", `<form class="cardx" id="f"><div class="row g-3">
       <div class="col-md-6"><label class="form-label">Nama website</label><input class="form-control" name="site_name" required maxlength="100" value="${v("site_name")}"></div>
       <div class="col-md-6"><label class="form-label">Warna tema</label><input class="form-control form-control-color" type="color" name="theme_color" value="${v("theme_color") || "#1d4a37"}"></div>
       <div class="col-12"><label class="form-label">Deskripsi singkat website</label><textarea class="form-control" name="site_desc" rows="2" maxlength="300">${v("site_desc")}</textarea></div>
       <div class="col-12"><label class="form-label">Judul hero</label><input class="form-control" name="hero_title" maxlength="150" value="${v("hero_title")}"></div>
       <div class="col-12"><label class="form-label">Deskripsi hero</label><textarea class="form-control" name="hero_desc" rows="2" maxlength="400">${v("hero_desc")}</textarea></div>
-      ${[["logo", "Logo"], ["favicon", "Favicon"], ["hero_image", "Foto latar hero"]].map(([k, l]) => `<div class="col-md-4"><label class="form-label">${l} (JPG/PNG/WebP)</label><input class="form-control" type="file" id="file_${k}" accept="${IMG_ACCEPT}">${s[k] ? `<img class="mt-2 rounded border" style="max-height:80px" src="${esc(fileUrl(s[k]))}" alt="${l} saat ini">` : ""}</div>`).join("")}
+      ${[["logo", "Logo"], ["favicon", "Favicon"]].map(([k, l]) => `<div class="col-md-6"><label class="form-label">${l} (JPG/PNG/WebP)</label><input class="form-control" type="file" id="file_${k}" accept="${IMG_ACCEPT}">${s[k] ? `<img class="mt-2 rounded border" style="max-height:80px" src="${esc(fileUrl(s[k]))}" alt="${l} saat ini">` : ""}</div>`).join("")}
+      <div class="col-12"><label class="form-label fw-semibold">Foto latar hero (slideshow) <span class="text-muted fw-normal" id="slideCount"></span></label>
+        <p class="small text-muted mb-2">Maksimal ${MAX_SLIDES} foto, berganti otomatis tiap 6 detik. Gunakan foto lebar (landscape) JPG/PNG/WebP, maks. 5 MB per foto. Jika hanya 1 foto, ditampilkan diam tanpa slideshow. Foto baru tersimpan saat Anda menekan <b>Simpan pengaturan</b>; tombol Hapus pada foto langsung berlaku.</p>
+        <div class="d-flex flex-wrap gap-3 mb-3" id="slideList"></div>
+        <input class="form-control" type="file" id="file_slides" multiple accept="${IMG_ACCEPT}">
+        <div id="slidePrev" class="d-flex flex-wrap gap-2 mt-2"></div></div>
       <div class="col-md-6"><label class="form-label">WhatsApp pengelola (62...)</label><input class="form-control" name="whatsapp" inputmode="numeric" value="${v("whatsapp")}"></div>
       <div class="col-md-6"><label class="form-label">Email pengelola</label><input class="form-control" type="email" name="email" value="${v("email")}"></div>
       <div class="col-12"><label class="form-label">Alamat desa</label><input class="form-control" name="address" maxlength="255" value="${v("address")}"></div>
       ${[["instagram", "Instagram"], ["facebook", "Facebook"], ["youtube", "YouTube"]].map(([k, l]) => `<div class="col-md-4"><label class="form-label">Tautan ${l}</label><input class="form-control" type="url" name="${k}" placeholder="https://" value="${v(k)}"></div>`).join("")}
       <div class="col-12"><label class="form-label">Teks copyright footer</label><input class="form-control" name="copyright" maxlength="150" value="${v("copyright")}"></div>
       <div class="col-12"><button class="btn btn-forest px-4" id="sv">Simpan pengaturan</button></div></div></form>`);
+    const drawSlides = () => {
+      $("#slideCount").textContent = `(${slides.length}/${MAX_SLIDES})`;
+      $("#slideList").innerHTML = slides.length ? slides.map((n, i) => `<div class="text-center" style="width:150px"><img src="${esc(fileUrl(n))}" alt="Foto slideshow ${i + 1}" style="width:150px;height:96px;object-fit:cover;border-radius:10px;border:1px solid #dee2e6"><div class="small text-muted my-1">Foto ${i + 1}</div><button type="button" class="btn btn-sm btn-outline-danger w-100" data-del="${esc(n)}"><i class="bi bi-trash"></i> Hapus</button></div>`).join("") : '<p class="text-muted small mb-0">Belum ada foto. Pilih foto di bawah lalu simpan.</p>';
+    };
+    drawSlides();
+    $("#file_slides").addEventListener("change", e => {
+      const box = $("#slidePrev"); box.innerHTML = "";
+      [...e.target.files].forEach(f => { const i = document.createElement("img"); i.src = URL.createObjectURL(f); i.alt = ""; i.style.cssText = "height:70px;border-radius:8px"; box.append(i); });
+    });
+    $("#slideList").onclick = async e => {
+      const b = e.target.closest("[data-del]"); if (!b) return;
+      const name = b.dataset.del;
+      if (!await A.confirm("Foto ini akan dihapus dari slideshow dan dari penyimpanan.", "Hapus foto?")) return;
+      try {
+        const next = slides.filter(x => x !== name);
+        await saveSettings({ hero_slides: JSON.stringify(next), hero_image: "" });
+        await A.removeFiles([name]);
+        slides = next; drawSlides();
+        A.log("Menghapus foto slideshow hero"); A.toast("Foto dihapus.");
+      } catch (x) { A.err(x); }
+    };
+
     $("#f").onsubmit = async e => {
       e.preventDefault(); const btn = $("#sv"); btn.disabled = true;
       const uploaded = []; let dbDone = false;
@@ -49,8 +80,12 @@
         n.email = g("email"); if (n.email && !isEmail(n.email)) throw new Error("Email tidak valid.");
         for (const k of ["instagram", "facebook", "youtube"]) { n[k] = g(k); if (n[k] && !isUrl(n[k])) throw new Error(`Tautan ${k} harus diawali http:// atau https://.`); }
         const up = {};
-        for (const k of ["logo", "favicon", "hero_image"]) { const nm = await A.uploadImage($("#file_" + k).files[0], k === "hero_image" ? 5 : 2); if (nm) { up[k] = nm; uploaded.push(nm); } }
-        await saveSettings({ ...n, ...up }); dbDone = true;
+        for (const k of ["logo", "favicon"]) { const nm = await A.uploadImage($("#file_" + k).files[0], 2); if (nm) { up[k] = nm; uploaded.push(nm); } }
+        const files = [...$("#file_slides").files];
+        if (slides.length + files.length > MAX_SLIDES) throw new Error(`Maksimal ${MAX_SLIDES} foto slideshow. Saat ini ada ${slides.length}, Anda memilih ${files.length} foto baru.`);
+        const added = [];
+        for (const f of files) { const nm = await A.uploadImage(f, 5); uploaded.push(nm); added.push(nm); }
+        await saveSettings({ ...n, ...up, hero_slides: JSON.stringify([...slides, ...added]), hero_image: "" }); dbDone = true;
         await A.removeFiles(Object.keys(up).map(k => s[k]));
         A.log("Memperbarui pengaturan website"); A.toast("Pengaturan berhasil disimpan.");
         A.routes.settings();
