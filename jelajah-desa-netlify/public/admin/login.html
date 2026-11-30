@@ -23,8 +23,16 @@
     <label class="form-label" for="email">Email</label>
     <input class="form-control mb-3" id="email" type="email" required autocomplete="username">
     <label class="form-label" for="pw">Password</label>
-    <div class="input-group mb-4"><input class="form-control" style="border-radius:12px 0 0 12px" type="password" id="pw" required autocomplete="current-password"><button class="btn btn-outline-secondary" type="button" id="tg" style="border-radius:0 12px 12px 0" aria-label="Tampilkan password"><i class="bi bi-eye"></i></button></div>
+    <div class="input-group mb-2"><input class="form-control" style="border-radius:12px 0 0 12px" type="password" id="pw" required autocomplete="current-password"><button class="btn btn-outline-secondary" type="button" id="tg" style="border-radius:0 12px 12px 0" aria-label="Tampilkan password"><i class="bi bi-eye"></i></button></div>
+    <div class="text-end small mb-3"><a href="#" id="forgotLink">Lupa password?</a></div>
     <button class="btn btn-forest w-100" id="go">Login</button>
+  </form>
+  <form id="forgot" hidden novalidate>
+    <p class="small text-muted">Masukkan email akun admin. Kami akan mengirim tautan untuk membuat password baru.</p>
+    <label class="form-label" for="femail">Email</label>
+    <input class="form-control mb-3" id="femail" type="email" required autocomplete="username">
+    <button class="btn btn-forest w-100" id="fgo">Kirim tautan reset</button>
+    <a href="#" id="backLogin" class="d-block text-center mt-3 small">&larr; Kembali ke login</a>
   </form>
   <a class="d-block text-center mt-3 small" href="../index.html">&larr; Kembali ke website</a>
 </main>
