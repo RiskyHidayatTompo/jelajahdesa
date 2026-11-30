@@ -241,3 +241,31 @@ armFallbacks();
 setupReveal(); setupCounters(); setupFilters(); setupModals(); setupNavbar(); setupForm();
 
 if (window.SITE && window.SITE.loadError) toast("Konten tidak dapat dimuat dari server. Muat ulang halaman beberapa saat lagi.", "danger");
+
+/* Kirim testimoni pengunjung: masuk sebagai "menunggu persetujuan", tampil setelah disetujui admin */
+(() => {
+  const f = $("#testiForm"); if (!f) return;
+  const rules = { tnama: v => v.trim().length >= 2 && v.trim().length <= 100, tkomen: v => v.trim().length >= 10 && v.trim().length <= 1000 };
+  const check = id => { const el = $("#" + id), ok = rules[id](el.value); el.classList.toggle("is-invalid", !ok); el.classList.toggle("is-valid", ok); return ok; };
+  Object.keys(rules).forEach(id => $("#" + id).addEventListener("blur", () => check(id)));
+  f.addEventListener("submit", async e => {
+    e.preventDefault();
+    if (!Object.keys(rules).map(check).every(Boolean)) { toast("Beberapa isian belum benar. Periksa kolom yang berwarna merah.", "danger"); return; }
+    if ($("#twebsite").value) { toast("Terima kasih."); f.reset(); return; } // honeypot bot
+    try { if (Date.now() - (+localStorage.getItem("jd_testi") || 0) < 60000) { toast("Mohon tunggu sebentar sebelum mengirim lagi.", "danger"); return; } } catch (err) {}
+    const btn = $("#tSend"); btn.disabled = true;
+    try {
+      const sb = window.JD && window.JD.sb; if (!sb) throw new Error("not configured");
+      const { error } = await sb.from("testimonials").insert({ visitor_name: $("#tnama").value.trim(), comment: $("#tkomen").value.trim(), rating: +$("#trating").value });
+      if (error) {
+        toast(/terlalu banyak/i.test(error.message || "") ? "Terlalu banyak testimoni masuk. Coba lagi nanti." : "Testimoni belum dapat dikirim. Periksa isian lalu coba lagi.", "danger");
+      } else {
+        try { localStorage.setItem("jd_testi", String(Date.now())); } catch (err) {}
+        toast("Terima kasih! Testimoni Anda akan tampil setelah ditinjau oleh pengelola.");
+        f.reset(); f.querySelectorAll(".is-valid,.is-invalid").forEach(x => x.classList.remove("is-valid", "is-invalid"));
+        bootstrap.Collapse.getOrCreateInstance($("#tForm")).hide();
+      }
+    } catch (err) { toast("Server tidak dapat dihubungi. Coba lagi nanti.", "danger"); }
+    btn.disabled = false;
+  });
+})();
