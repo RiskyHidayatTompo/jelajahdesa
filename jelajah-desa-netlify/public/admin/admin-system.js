@@ -11,11 +11,13 @@
   /* ============ DASHBOARD ============ */
   A.routes.dashboard = async () => {
     const defs = [["Destinasi Wisata", "destinations", "bi-geo-alt"], ["Foto Galeri", "gallery", "bi-images"], ["Aktivitas Wisata", "activities", "bi-compass"], ["Berita & Artikel", "articles", "bi-newspaper"], ["Permintaan Kunjungan", "visit_requests", "bi-inbox"]];
-    const [counts, logs] = await Promise.all([
+    const [counts, logs, pend] = await Promise.all([
       Promise.all(defs.map(d => sb.from(d[1]).select("id", { count: "exact", head: true }))),
-      must(sb.from("activity_logs").select("*").order("id", { ascending: false }).limit(10))
+      must(sb.from("activity_logs").select("*").order("id", { ascending: false }).limit(10)),
+      sb.from("testimonials").select("id", { count: "exact", head: true }).eq("is_visible", false)
     ]);
-    A.mount("Dashboard", "dashboard", `<div class="row g-3 mb-4">${defs.map((d, i) => `<div class="col-6 col-xl"><div class="cardx text-center"><i class="bi ${d[2]} fs-2" style="color:#3b8a5b"></i><div class="fs-2 fw-bold">${counts[i].count ?? 0}</div><div class="small text-muted">${esc(d[0])}</div></div></div>`).join("")}</div>
+    const np = pend.count || 0;
+    A.mount("Dashboard", "dashboard", (np ? `<div class="alert alert-warning d-flex flex-wrap align-items-center gap-2"><i class="bi bi-chat-quote fs-5"></i><span><b>${np} testimoni</b> belum ditampilkan (menunggu persetujuan).</span><a class="btn btn-sm btn-forest ms-auto" href="#/crud/testimonials">Tinjau sekarang</a></div>` : "") + `<div class="row g-3 mb-4">${defs.map((d, i) => `<div class="col-6 col-xl"><div class="cardx text-center"><i class="bi ${d[2]} fs-2" style="color:#3b8a5b"></i><div class="fs-2 fw-bold">${counts[i].count ?? 0}</div><div class="small text-muted">${esc(d[0])}</div></div></div>`).join("")}</div>
       <div class="cardx"><h2 class="h6 fw-bold">Aktivitas Pengelolaan Terbaru</h2>${!logs.data.length ? '<p class="text-muted mb-0">Belum ada aktivitas.</p>' :
         `<div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>Waktu</th><th>Admin</th><th>Aktivitas</th></tr></thead><tbody>${logs.data.map(r => `<tr><td class="text-nowrap">${esc(A.fmt(r.created_at))}</td><td>${esc(r.admin_name || "-")}</td><td>${esc(r.action)}</td></tr>`).join("")}</tbody></table></div>`}</div>`);
   };
