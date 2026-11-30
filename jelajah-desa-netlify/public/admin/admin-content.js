@@ -153,8 +153,8 @@
           const on = vis === "status" ? r.status === "published" : !!r.is_visible;
           return `<tr>${img ? `<td>${thumb(r[img])}</td>` : ""}<td class="fw-semibold">${esc(r[M.label])}${r.is_demo ? ' <span class="badge text-bg-warning">Demo</span>' : ""}</td>
           ${Object.keys(M.cols).map(c => `<td>${esc(c === "published_at" && r[c] ? new Date(r[c]).toLocaleDateString("id-ID") : r[c])}</td>`).join("")}
-          <td>${badge(on, "Tampil", "Disembunyikan")}</td>
-          <td class="text-end text-nowrap">${M.order ? moveBtns(r.id) + " " : ""}<a class="btn btn-sm btn-outline-primary" href="#/crud/${key}/${r.id}"><i class="bi bi-pencil"></i> Edit</a>
+          <td>${key === "testimonials" && !on ? '<span class="badge text-bg-warning">Menunggu persetujuan</span>' : badge(on, "Tampil", "Disembunyikan")}</td>
+          <td class="text-end text-nowrap">${M.order ? moveBtns(r.id) + " " : ""}${key === "testimonials" ? `<button class="btn btn-sm btn-outline-${on ? "secondary" : "success"}" data-act="toggle" data-id="${r.id}"><i class="bi bi-${on ? "eye-slash" : "check-lg"}"></i> ${on ? "Sembunyikan" : "Setujui"}</button> ` : ""}<a class="btn btn-sm btn-outline-primary" href="#/crud/${key}/${r.id}"><i class="bi bi-pencil"></i> Edit</a>
           <button class="btn btn-sm btn-outline-danger" data-act="del" data-id="${r.id}" aria-label="Hapus"><i class="bi bi-trash"></i></button></td></tr>`;
         }).join("") + "</tbody></table></div>") + "</div>");
     root.onclick = async e => {
@@ -167,6 +167,10 @@
           await must(sb.from(M.table).delete().eq("id", id));
           if (img) await A.removeFiles([d[img]]);
           A.log(`Menghapus ${M.title}: ${d[M.label]}`); A.toast("Data berhasil dihapus.");
+        } else if (b.dataset.act === "toggle") {
+          const d = rows.find(r => r.id === id), show = !d.is_visible;
+          await must(sb.from(M.table).update({ is_visible: show }).eq("id", id));
+          A.log(`${show ? "Menyetujui" : "Menyembunyikan"} testimoni dari ${d.visitor_name}`); A.toast(show ? "Testimoni ditampilkan di website." : "Testimoni disembunyikan.");
         } else { await A.reorder(M.table, id, b.dataset.act); A.toast("Urutan diperbarui."); }
         crudList(key, M);
       } catch (x) { A.err(x); }
