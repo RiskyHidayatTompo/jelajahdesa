@@ -28,6 +28,33 @@
     } else await sb.auth.signOut();
   }
   if (new URLSearchParams(location.search).has("e")) show("Akun Anda tidak terdaftar sebagai admin aktif.");
+  if (new URLSearchParams(location.search).has("r")) show("Password berhasil diubah. Silakan login dengan password baru.", "success");
+
+  // ----- Lupa password -----
+  const swap = forgot => { $("#form").hidden = forgot; $("#forgot").hidden = !forgot; $("#msg").innerHTML = ""; if (forgot) $("#femail").value = $("#email").value; };
+  $("#forgotLink").onclick = e => { e.preventDefault(); swap(true); $("#femail").focus(); };
+  $("#backLogin").onclick = e => { e.preventDefault(); swap(false); };
+  $("#forgot").onsubmit = async e => {
+    e.preventDefault();
+    const email = $("#femail").value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return show("Masukkan alamat email yang valid.");
+    const btn = $("#fgo"); btn.disabled = true;
+    try {
+      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: new URL("reset.html", location.href).href });
+      if (error && (error.status === 429 || /rate|too many|seconds/i.test(error.message || ""))) {
+        show("Terlalu banyak permintaan. Tunggu beberapa menit lalu coba lagi.");
+      } else if (error) {
+        show("Permintaan belum dapat diproses. Coba lagi beberapa saat lagi.");
+      } else {
+        // Pesan sama untuk email terdaftar maupun tidak, agar orang luar tidak bisa menebak akun admin.
+        show("Jika email tersebut terdaftar, tautan untuk membuat password baru sudah dikirim. Periksa kotak masuk dan folder spam.", "success");
+        let s = 60; btn.textContent = `Kirim ulang dalam ${s} dtk`;
+        const t = setInterval(() => { s--; if (s <= 0) { clearInterval(t); btn.disabled = false; btn.textContent = "Kirim tautan reset"; } else btn.textContent = `Kirim ulang dalam ${s} dtk`; }, 1000);
+        return;
+      }
+    } catch (err) { show("Tidak dapat menghubungi server. Coba lagi."); }
+    btn.disabled = false;
+  };
 
   $("#form").onsubmit = async e => {
     e.preventDefault();
