@@ -15,7 +15,7 @@
     document.getElementById("siteName").textContent = name;
 
     if (slug) {
-      const { data: a, error } = await sb.from("articles").select("*").eq("slug", slug).maybeSingle();
+      const { data: a, error } = await sb.from("articles").select("*").eq("slug", slug).eq("status", "published").maybeSingle();
       if (error) throw error;
       if (!a) {
         document.title = `Artikel tidak ditemukan | ${name}`;
@@ -29,7 +29,7 @@
         paras(a.content) + '<a href="artikel.html">&larr; Semua artikel</a></article>';
     } else {
       document.title = `Berita dan Artikel | ${name}`;
-      const { data: list, error } = await sb.from("articles").select("title,slug,cover_image,category,excerpt,published_at")
+      const { data: list, error } = await sb.from("articles").select("title,slug,cover_image,category,excerpt,published_at").eq("status", "published")
         .order("published_at", { ascending: false, nullsFirst: false }).order("id", { ascending: false }).limit(30);
       if (error) throw error;
       app.innerHTML = '<h1 class="title mb-4">Berita dan Artikel</h1>' +
