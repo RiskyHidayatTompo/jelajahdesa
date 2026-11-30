@@ -14,13 +14,13 @@
     if (!sb) throw new Error("Supabase belum dikonfigurasi (js/config.js).");
     const [st, de, vpr, ar, arCount, ac, ga, te] = await Promise.all([
       q(sb.from("settings").select("setting_key,setting_value")),
-      q(sb.from("destinations").select("*, destination_images(id,image)").order("sort_order").order("id").order("id", { referencedTable: "destination_images" })),
+      q(sb.from("destinations").select("*, destination_images(id,image)").eq("status", "published").order("sort_order").order("id").order("id", { referencedTable: "destination_images" })),
       q(sb.from("village_profile").select("*").eq("id", 1).maybeSingle()),
-      q(sb.from("articles").select("title,slug,cover_image,category,excerpt,published_at").order("published_at", { ascending: false, nullsFirst: false }).order("id", { ascending: false }).limit(3)),
-      q(sb.from("articles").select("id", { count: "exact", head: true })),
-      q(sb.from("activities").select("*").order("sort_order").order("id")),
-      q(sb.from("gallery").select("*").order("sort_order").order("id")),
-      q(sb.from("testimonials").select("*").order("id", { ascending: false }))
+      q(sb.from("articles").select("title,slug,cover_image,category,excerpt,published_at").eq("status", "published").order("published_at", { ascending: false, nullsFirst: false }).order("id", { ascending: false }).limit(3)),
+      q(sb.from("articles").select("id", { count: "exact", head: true }).eq("status", "published")),
+      q(sb.from("activities").select("*").eq("status", "published").order("sort_order").order("id")),
+      q(sb.from("gallery").select("*").eq("is_visible", true).order("sort_order").order("id")),
+      q(sb.from("testimonials").select("*").eq("is_visible", true).order("id", { ascending: false }))
     ]);
     st.data.forEach(r => S[r.setting_key] = r.setting_value);
     vp = vpr.data || {};
