@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Buat Password Baru | Jelajah Desa</title>
+<meta name="robots" content="noindex,nofollow">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+<link href="admin.css" rel="stylesheet">
+</head>
+<body class="login-page">
+<main class="box">
+  <div class="text-center mb-3"><i class="bi bi-shield-lock fs-1" style="color:#3b8a5b"></i><h1 class="h4 fw-bold" style="color:#1d4a37">Buat Password Baru</h1></div>
+  <div id="msg"></div>
+  <p class="text-muted text-center" id="wait">Memeriksa tautan...</p>
+  <form id="form" hidden novalidate>
+    <label class="form-label" for="np">Password baru (min. 10 karakter)</label>
+    <input class="form-control mb-3" id="np" type="password" minlength="10" required autocomplete="new-password">
+    <label class="form-label" for="np2">Ulangi password baru</label>
+    <input class="form-control mb-4" id="np2" type="password" required autocomplete="new-password">
+    <button class="btn btn-forest w-100" id="go">Simpan password baru</button>
+  </form>
+  <a class="d-block text-center mt-3 small" href="login.html">&larr; Kembali ke login</a>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="../js/config.js"></script>
+<script src="../js/common.js"></script>
+<script src="reset.js"></script>
+</body>
+</html>
