@@ -3,8 +3,14 @@
 (function () {
   const C = window.JD_CONFIG || {};
   const configured = !!(C.SUPABASE_URL && C.SUPABASE_ANON_KEY && !/YOUR-/.test(C.SUPABASE_URL + C.SUPABASE_ANON_KEY));
+  // Halaman admin memakai sesi login; halaman publik SELALU anonim agar draft/konten tersembunyi
+  // tidak ikut tampil walau pemilik situs sedang login sebagai admin di browser yang sama.
+  const isAdminPage = /\/admin(\/|$)/.test(location.pathname);
   const sb = configured && window.supabase
-    ? window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true } })
+    ? window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY, {
+        auth: isAdminPage ? { persistSession: true, autoRefreshToken: true }
+                          : { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+      })
     : null;
 
   // Escape HTML (pengganti e() di PHP). Semua data dari database WAJIB lewat sini sebelum masuk innerHTML.
