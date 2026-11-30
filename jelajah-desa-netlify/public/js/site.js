@@ -72,7 +72,43 @@
   // ----- Hero -----
   $("#heroTitle").textContent = set("hero_title", "Temukan Keindahan Tersembunyi di Desa Kami");
   $("#heroDesc").textContent = set("hero_desc");
-  if (set("hero_image")) $(".hero-img").src = fileUrl(set("hero_image"));
+  // Slideshow: daftar foto disimpan sebagai JSON di setting "hero_slides"; "hero_image" = cadangan (data lama)
+  let slides = [];
+  try { slides = JSON.parse(set("hero_slides", "[]")); } catch (e) {}
+  slides = (Array.isArray(slides) ? slides : []).filter(n => typeof n === "string" && /^[A-Za-z0-9._-]{1,100}$/.test(n)).slice(0, 8);
+  if (!slides.length && set("hero_image")) slides = [set("hero_image")];
+  if (slides.length) {
+    const first = $(".hero-img");
+    first.src = fileUrl(slides[0]);
+    if (slides.length > 1) {
+      const imgs = [first];
+      first.classList.add("hero-slide", "on");
+      slides.slice(1).forEach(n => {
+        const im = document.createElement("img");
+        im.className = "hero-img hero-slide"; im.alt = ""; im.decoding = "async"; im.src = fileUrl(n);
+        im.addEventListener("error", () => { im.dataset.bad = "1"; });
+        imgs.push(im);
+      });
+      first.after(...imgs.slice(1));
+      const dots = document.createElement("div");
+      dots.className = "hero-dots"; dots.setAttribute("role", "group"); dots.setAttribute("aria-label", "Pilih foto latar");
+      imgs.forEach((_, i) => { const b = document.createElement("button"); b.type = "button"; b.setAttribute("aria-label", "Foto " + (i + 1)); dots.append(b); });
+      $(".hero").append(dots);
+      let cur = 0, timer = null;
+      const show = i => {
+        cur = i;
+        imgs.forEach((im, k) => im.classList.toggle("on", k === i));
+        [...dots.children].forEach((b, k) => b.classList.toggle("on", k === i));
+      };
+      const next = () => { for (let k = 1; k <= imgs.length; k++) { const i = (cur + k) % imgs.length; if (!imgs[i].dataset.bad) return show(i); } };
+      const start = () => {
+        clearInterval(timer);
+        if (!matchMedia("(prefers-reduced-motion: reduce)").matches) timer = setInterval(next, 6000);
+      };
+      dots.addEventListener("click", e => { const i = [...dots.children].indexOf(e.target.closest("button")); if (i >= 0) { show(i); start(); } });
+      show(0); start();
+    }
+  }
 
   // ----- Tentang desa -----
   const vpSec = { history: "Sejarah desa", profile: "Profil desa", vision_mission: "Visi dan misi", nature_potential: "Potensi alam", culture: "Budaya dan tradisi", local_wisdom: "Kearifan lokal", products: "Produk unggulan" };
